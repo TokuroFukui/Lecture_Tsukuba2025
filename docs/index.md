@@ -127,7 +127,7 @@ custom_js:
 
 ## 第四回「中間子論 I」, 第五回「中間子論 II」
 核力を1 つの中間子の交換で表現したポテンシャル(one-boson exchange potential; OBEP)について学ぶ。交換される中間子の性質(質量やスピン・アイソスピン) が核力にどのように反映されるのかに主眼を置く。また、重陽子をOBEP に基づいて記述する。
-- [講義資料](/assets/pdf/Tsukuba2025-4_v2.pdf){:target="_blank"}
+- [講義資料](/assets/pdf/Tsukuba2025-4_v3.pdf){:target="_blank"}
 - <p>
     <a href="https://TokuroFukui.github.io/Lecture_Tsukuba2025/assets/notebooks/4-5/gemtb01e00_public.zip" download>
       <button style="background-color: #1C64F2; color: white; padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; transition: background-color 0.3s;"
@@ -167,7 +167,7 @@ custom_js:
 
 
 ## レポート問題
-- [資料](/assets/pdf/Tsukuba2025-report_v3.pdf){:target="_blank"}
+- [資料](/assets/pdf/Tsukuba2025-report_v4.pdf){:target="_blank"}
 - 提出期限: **2025年3月10日**
 - 提出方法: [manaba](https://manaba.tsukuba.ac.jp/ct/course_3632223){:target="_blank"}から提出
 
