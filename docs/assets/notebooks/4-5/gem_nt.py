@@ -53,5 +53,6 @@ def get_nt(idxmx, nbmx, bmn, rho):
 
             coeff_T = hc**2 / muac * (2.0 * li + 3.0) * nu[idx] * nu[jdx] / (nu[idx] + nu[jdx])
             Tij[idx, jdx] = coeff_T * Nij[idx, jdx]
+            Tij[jdx, idx] = Tij[idx, jdx]
             
     return nu, Nfac, Nij, Tij

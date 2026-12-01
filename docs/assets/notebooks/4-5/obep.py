@@ -4,6 +4,7 @@
 ## Public modules
 import numpy as np
 import math
+from functools import lru_cache
 import matplotlib.pyplot as plt
 from scipy.integrate import quad
 from scipy.special import gamma, hyp1f1
@@ -35,237 +36,219 @@ def get_mesoninfo(meson, meson_bundle):
     return mass, gsq, Lam
 
 
+#-----------------------------------------
+# Radial distribution of pseudosclar meson
+#-----------------------------------------
+# def obep_rad_ps(meson, irmx, dr):
+#     """
+#     Args:
+#         meson: string, a character from "pesrod"
+#         irmx: int, number of radial points
+#         dr: float, grid spacing
+    
+#     Returns:
+#         vC: dictionary, central potential
+#         vT: dictionary, tensor potential
+#     """
+    
+#     vC = {}; vT = {}
+#     mass, Lamm, Lamp = get_mesoninfo(meson)
+#     Yk = lambda m, r: np.exp(-m * r) / (m * r)
+#     fC = lambda m, r: hc * meson_param[meson][1] / 12.0 * m * (m / m_av)**2 * Yk(m, r)
+#     fT = lambda m, r: hc * meson_param[meson][1] / 12.0 * m * (mass / m_av)**2 * Yk(m, r) * (1.0 + 3.0 / (m * r) + 3.0 / (m * r)**2)
+#     for ir in range(irmx):
+#         r = ir * dr + 1e-10
+#         vC[(meson, 0, ir)] = fC(mass, r); vT[(meson, 0, ir)] = fT(mass, r)
+#         vC[(meson, 1, ir)] = fC(Lamm, r); vT[(meson, 1, ir)] = fT(Lamm, r)
+#         vC[(meson, 2, ir)] = fC(Lamp, r); vT[(meson, 2, ir)] = fT(Lamp, r)
+    
+#     return vC, vT
+
+
+#----------
+# Plot OBEP
+#----------
+# def plt_obep(irmx, rmx, dr):
+#     """
+#     Args:
+#         irmx: int, number of radial points
+#         rmx: float, maximum r
+#         dr: float, grid spacing
+#     """
+    
+#     for meson in meson_list:
+#         if meson in ("p", "e"): # Pseudoscalar meson
+#             vpsC, vpsT = obep_rad_ps(meson, irmx, dr)
+
+#         # elif meson in ("s", "d"): # Scalar meson
+        
+#         # elif meson in ("r", "o"): # Vector meson
+    
+#     r_set = np.linspace(dr, rmx, irmx-1)
+#     ffm, ffp = ff("p")
+#     v_pC = [vpsC[("p", 0, i)] - ffm * vpsC[("p", 2, i)] + ffp * vpsC[("p", 1, i)] for i in range(1, irmx)]
+#     v_pC0 = [vpsC[("p", 0, i)] for i in range(1, irmx)]
+#     v_pCreg = [-ffm * vpsC[("p", 2, i)] + ffp * vpsC[("p", 1, i)] for i in range(1, irmx)]
+#     v_pT = [vpsT[("p", 0, i)] - ffm * vpsT[("p", 2, i)] + ffp * vpsT[("p", 1, i)] for i in range(1, irmx)]
+#     v_pT0 = [vpsT[("p", 0, i)] for i in range(1, irmx)]
+#     v_pTreg = [-ffm * vpsT[("p", 2, i)] + ffp * vpsT[("p", 1, i)] for i in range(1, irmx)]
+#     plt.figure(figsize=(16, 4.5))
+#     plt.subplot(1, 2, 1)
+#     plt.xlim([0.0, 2.0])
+#     # plt.ylim([-100, 5])
+#     # plt.ylim([,])
+#     plt.axhline(y=0, color="black", linestyle="--", linewidth=1)
+#     # plt.plot(r_set, vpsC_mass, linewidth=3, label="$V_{\mathrm{ps}}^{(\mathrm{C})}(m_\pi, r)$")
+#     # plt.plot(r_set, vpsC_Lamm, linewidth=1, label="$V_{\mathrm{ps}}^{(\mathrm{C})}(\Lambda_{\pi-}, r)$")
+#     # plt.plot(r_set, vpsC_Lamp, linewidth=1, label="$V_{\mathrm{ps}}^{(\mathrm{C})}(\Lambda_{\pi+}, r)$")
+#     # plt.plot(r_set, vpsT_mass, linewidth=3, label="$V_{\mathrm{ps}}^{(\mathrm{T})}(m_\pi, r)$")
+#     # plt.plot(r_set, vpsT_Lamm, linewidth=1, label="$V_{\mathrm{ps}}^{(\mathrm{T})}(\Lambda_{\pi-}, r)$")
+#     # plt.plot(r_set, vpsT_Lamp, linewidth=1, label="$V_{\mathrm{ps}}^{(\mathrm{T})}(\Lambda_{\pi+}, r)$")
+#     plt.plot(r_set, v_pC, linewidth=3, label="$V_{\mathrm{ps}}^{(\mathrm{C})}(r)$")
+#     plt.plot(r_set, v_pC0, linewidth=3, label="$V_{\mathrm{ps}}^{(\mathrm{C})}(m_\pi, r)$")
+#     plt.plot(r_set, v_pCreg, linewidth=3, label="$V_{\mathrm{ps}}^{(\mathrm{C;reg})}(r)$")
+#     plt.title("OBEP")
+#     plt.xlabel("r (fm)")
+#     plt.ylabel("$v(r)$ (MeV)")
+#     plt.tick_params(axis='both', direction='in')
+#     plt.legend()
+#     plt.subplots_adjust(wspace=0.3)
+
+#     plt.subplot(1, 2, 2)
+#     plt.xlim([0.0, 2.0])
+#     # plt.ylim([-100, 100])
+#     plt.axhline(y=0, color="black", linestyle="--", linewidth=1)
+#     plt.plot(r_set, v_pT, linewidth=3, label="$V_{\mathrm{ps}}^{(\mathrm{T})}(r)$")
+#     plt.plot(r_set, v_pT0, linewidth=3, label="$V_{\mathrm{ps}}^{(\mathrm{T})}(m_\pi, r)$")
+#     plt.plot(r_set, v_pTreg, linewidth=3, label="$V_{\mathrm{ps}}^{(\mathrm{T;reg})}(r)$")
+#     plt.title("OBEP")
+#     plt.xlabel("r (fm)")
+#     plt.ylabel("$v(r)$ (MeV)")
+#     plt.tick_params(axis='both', direction='in')
+#     plt.legend()
+
+#     plt.show()
+
+
 #-----------------------------
 # Radial initegration G_ij^(n)
 # using numerical integration
 #-----------------------------
+@lru_cache(maxsize=65536)
 def g_ninteg(m, nu, n):
-    """
+    """G_n(m) = integral dr r^n exp(-nu*r^2-m*r), for n >= 0."""
+    if n < 0:
+        raise ValueError("An individual Yukawa moment requires n >= 0")
 
-    .. math::
-
-        \\int_0^\\infty dr\\, r^n e^{-nu\\, r - m\\, r}
-
-    Args:
-        m: float, meson mass or cutoff momentum
-        nu: float, Gaussian range parameter
-        n: int, power of r   
-    """
-    
-    gijn = 0.0
-    if n > 0:
-        gijn, err = quad(lambda r: r**n * np.exp(-nu * r**2 - m * r), 0.0, np.inf)
-        
-    return gijn
+    # Choose r = scale*x so nu*r² + m*r = 1 at x=1. A fixed
+    # absolute tolerance in fm^(n+1) loses precision for short Gaussians.
+    scale = 2.0 / (m + np.hypot(m, 2.0 * np.sqrt(nu)))
+    linear = m * scale
+    quadratic = nu * scale**2
+    value, _ = quad(lambda x: x**n * math.exp(-x * (linear + quadratic * x)),
+                    0.0, np.inf, epsabs=0.0, epsrel=5e-14)
+    return scale**(n + 1) * value
 
 
-#----------------------------------------
-# Common structure of matrix elements (1)
-#----------------------------------------
 def gg1(mass, Lam, n, nu):
-    """
-    Args:
-        mass: float, meson mass
-        Lam: float, cutoff momentum
-        n: int, power of r
-        nu: float, Gaussian range parameters
-    
-    Returns:
-        float, Gij^{(n)}(mass) - Gij^{(n)}(Lam)
-    """
-
     return g_ninteg(mass, nu, n) - g_ninteg(Lam, nu, n)
 
 
-#----------------------------------------
-# Common structure of matrix elements (2)
-#----------------------------------------
 def gg2(mass, Lam, n, nu):
-    """
-    Args:
-        mass: float, meson mass
-        Lam: float, cutoff momentum
-        n: int, power of r
-        nu: float, Gaussian range parameters
-    
-    Returns:
-        float, mass * Gij^{(n)}(mass) - Lam * Gij^{(n)}(Lam)
-    """
-
     return mass * g_ninteg(mass, nu, n) - Lam * g_ninteg(Lam, nu, n)
 
 
-#---------------------------------------
-# Matrix elements for pseudoscalar meson
-#---------------------------------------
-def me_ps(mass, Lam, li, lj, nuij):
-    """
-    Args:
-        mass: float, meson mass
-        Lam: float, cutoff momentum
-        li, lj: int, orbital angular momenta
-        nuij: float, Gaussian range parameter
-    
-    Returns:
-        meC: float, central matrix element
-        meT: float, tensor matrix element
-    """
+class _RegulatedYukawa:
+    """Gaussian moments of the coordinate-space operators in Machleidt A.20–A.28."""
 
-    Lam2m2 = Lam**2 - mass**2
-    ## Central force
+    def __init__(self, mass, cutoff, nuij, split_cutoff):
+        self.mass = mass
+        self.cutoff = cutoff
+        self.nuij = nuij
+        self.split_cutoff = split_cutoff
+
+    def moment(self, n, mass_power=0):
+        """Regulate f(x) = x^mass_power * G_n(x), including its numerator."""
+        m, cutoff, nu = self.mass, self.cutoff, self.nuij
+        p = mass_power
+        physical = m**p * g_ninteg(m, nu, n)
+        if self.split_cutoff:
+            # Eq. A.28: the same replacement applies to the whole potential.
+            plus, minus = cutoff + 10.0 / hc, cutoff - 10.0 / hc
+            denom = plus**2 - minus**2
+            return (physical
+                    + (minus**2 - m**2) / denom * plus**p * g_ninteg(plus, nu, n)
+                    - (plus**2 - m**2) / denom * minus**p * g_ninteg(minus, nu, n))
+
+        # Exact double pole: f(m) - f(cutoff) + (cutoff²-m²) df/d(cutoff²).
+        g = g_ninteg(cutoff, nu, n)
+        derivative = p * cutoff**(p - 1) * g - cutoff**p * g_ninteg(cutoff, nu, n + 1)
+        return physical - cutoff**p * g + (cutoff**2 - m**2) / (2 * cutoff) * derivative
+
+    def mass_squared_yukawa(self, n, include_contact):
+        # Removing the bare contact BEFORE regularization, as in the
+        # pion-only exercise, leaves the physical mass outside the regulator.
+        if include_contact:
+            return self.moment(n, 2)
+        return self.mass**2 * self.moment(n)
+
+    def velocity(self, l, nuj):
+        """Matrix element of {laplacian,U}, with one Laplacian on each Gaussian."""
+        nui = self.nuij - nuj
+        n = 2 * l + 1
+        return (-2 * (2 * l + 3) * self.nuij * self.moment(n)
+                + 4 * (nui**2 + nuj**2) * self.moment(n + 2))
+
+    def spin_orbit(self, l):
+        """Radial and angular factors of -m Z_1 L.S / 2 for J=S=1."""
+        if l == 0:
+            return 0.0
+        radial = self.moment(2 * l - 1) + self.moment(2 * l, 1)
+        return l * (l + 1) / (4 * m_av**2) * radial
+
+    def tensor(self, li, lj):
+        """Matrix element of the pseudoscalar tensor, including S_12 / 12."""
+        if li == lj == 0:
+            return 0.0
+        lij = li + lj
+        angular = -2.0 if li == lj else 2.0 * np.sqrt(2.0)
+        radial = (3 * self.moment(lij - 1) + 3 * self.moment(lij, 1)
+                  + self.moment(lij + 1, 2))
+        return angular * radial / (12 * m_av**2)
+
+
+def me_ps(mass, Lam, li, lj, nuij, *, include_contact=True, split_cutoff=False):
+    """Pseudoscalar central and tensor matrix elements, without couplings."""
+    yukawa = _RegulatedYukawa(mass, Lam, nuij, split_cutoff)
+    central = 0.0
     if li == lj:
-        meC = g_ninteg(mass, nuij, 2 * li + 1) \
-            - g_ninteg(Lam, nuij, 2 * li + 1) \
-            - 0.5 * Lam2m2 / Lam * g_ninteg(Lam, nuij, 2 * li + 2)
-        meC *= (mass / m_av)**2 / 12.0
-    else:
-        meC = 0.0
-        
-    ## Tensor force
-    lij = li + lj
-    if lij == 0:
-        cg6j = 0.0
-    elif lij == 2:
-        cg6j = 2.0 * np.sqrt(2.0)
-    elif lij == 4:
-        cg6j = -2.0
-              
-    g3 = lambda m: 3.0 / m_av**2 * g_ninteg(m, nuij, lij - 1) \
-                 + 3.0 * m / m_av**2 * g_ninteg(m, nuij, lij) \
-                 + (m / m_av)**2 * g_ninteg(m, nuij, lij + 1)
-             
-    meT = g3(mass) - g3(Lam) \
-        -0.5 * Lam2m2 / m_av**2 \
-        * (g_ninteg(Lam, nuij, lij + 1) + Lam * g_ninteg(Lam, nuij, lij + 2))
-    meT *= cg6j / 12.0
-    
-    return meC, meT
+        central = yukawa.mass_squared_yukawa(2 * li + 1, include_contact) / (12 * m_av**2)
+    return central, yukawa.tensor(li, lj)
 
 
-#---------------------------------
-# Matrix elements for scalar meson
-#---------------------------------
-def me_s(mass, Lam, l, nuij, nuj):
-    """
-    Args:
-        mass: float, meson mass
-        Lam: float, cutoff momentum
-        l: int, orbital angular momentum (call this function under li == lj)
-        nuij, nuj: float, Gaussian range parameters
-    
-    Returns:
-        meC: float, central matrix element
-        meSO: float, spin-orbit matrix element
-    """
-    
-    Lam2m2 = Lam**2 - mass**2
-    gij_2lp1 = g_ninteg(Lam, nuij, 2 * l + 1)
-    gg1_2lm1 = gg1(mass, Lam, 3, nuij)
-    gg2_2l   = gg2(mass, Lam, 4, nuij)
-    gg1_2lp1 = gg1(mass, Lam, 2 * l + 1, nuij)
-    gg2_2lp2 = gg2(mass, Lam, 2 * l + 2, nuij)
-    gg1_2lp3 = gg1(mass, Lam, 2 * l + 3, nuij)
-
-    ## Central force
-    meC = gg1_2lp1 - 0.5 * Lam2m2 / Lam * g_ninteg(Lam, nuij, 2 * l + 2)
-    meC *= -(1.0 - 0.25 * (mass / m_av)**2)
-
-    ## Velocity-dependent term
-    meC_vel = (mass**2 - 8.0 * (l + 1.0) * nuj) * gg1_2lp1 \
-            + 4.0 * nuj * gg2_2lp2 \
-            - 0.5 * Lam2m2 / Lam * (Lam**2 - 4.0 * (2.0 * l + 3.0) * nuj) * g_ninteg(Lam, nuij, 2 * l + 2) \
-            + 8.0 * nuj**2 * gg1_2lp3 - 2.0 * Lam2m2 * nuj * g_ninteg(Lam, nuij, 2 * l + 3) \
-            - 4.0 * Lam2m2 / Lam * nuj**2 * g_ninteg(Lam, nuij, 2 * l + 4)
-    if l == 2:
-        meC_vel += 2.0 * l / m_av**2 * (gg1_2lm1 + gg2_2l) \
-            + l / m_av**2 * Lam2m2 * gij_2lp1
-    meC += -0.25 / m_av**2 * meC_vel
-        
-    ## Spin-orbit force
-    if l == 2:
-        meSO = 1.5 / m_av**2 * (gg1_2lm1 + gg2_2l - 0.5 * Lam2m2 * gij_2lp1) # 1.5 = l(l+1)/4
-    else:
-        meSO = 0.0
-    
-    return meC, meSO
+def me_s(mass, Lam, l, nuij, nuj, *, include_contact=True, split_cutoff=False):
+    """Scalar central and spin-orbit matrix elements for equal l."""
+    yukawa = _RegulatedYukawa(mass, Lam, nuij, split_cutoff)
+    n = 2 * l + 1
+    central = -yukawa.moment(n) + (yukawa.mass_squared_yukawa(n, include_contact)
+                                   - yukawa.velocity(l, nuj)) / (4 * m_av**2)
+    return central, yukawa.spin_orbit(l)
 
 
-#---------------------------------
-# Matrix elements for vector meson
-#---------------------------------
 def me_v(meson, mass, Lam, li, lj, nuij, nuj, meson_bundle):
-    """
-    Args:
-        meson: string, a character from "pesrod"
-        mass: float, meson mass
-        Lam: float, cutoff momentum
-        li, lj: int, orbital angular momenta
-        nuij, nuj: float, Gaussian range parameters
-    
-    Returns:
-        meC: float, central matrix element
-        meSO: float, spin-orbit matrix element
-        meT: float, tensor matrix element
-    """
-       
-    ## Common values
-    mm = (mass / m_av)**2
-    Lam2m2 = Lam**2 - mass**2
-    meson_param2 = meson_bundle["meson_param2"]
-    fong = meson_param2[meson][0] # f_v / g_v
-    gij_2lp1 = g_ninteg(Lam, nuij, 2 * li + 1)
-    gg1_2lm1 = gg1(mass, Lam, 3, nuij)
-    gg2_2l   = gg2(mass, Lam, 4, nuij)
-        
-    ## Central force
+    """Vector central, spin-orbit and tensor matrix elements in the triplet."""
+    kappa = meson_bundle["meson_param2"][meson][0]  # f_v/g_v
+    yukawa = _RegulatedYukawa(mass, Lam, nuij, meson_bundle.get("split_cutoff", False))
+    central = spin_orbit = 0.0
     if li == lj:
-        gg1_2lp1 = gg1(mass, Lam, 2 * li + 1, nuij)
-        gg2_2lp2 = gg2(mass, Lam, 2 * li + 2, nuij)
-        gg1_2lp3 = gg1(mass, Lam, 2 * li + 3, nuij)
-        
-        meC = gg1_2lp1 - 0.5 * Lam2m2 / Lam * g_ninteg(Lam, nuij, 2 * li + 2)
-        meC *= 1.0 + 2.0 / 3.0 * mm + 5.0 / 6.0 * fong * mm + 1.0 / 6.0 * fong**2 * mm
-
-        ## Velocity-dependent term
-        meC_vel = (mass**2 - 8.0 * (li + 1.0) * nuj) * gg1_2lp1 \
-                + 4.0 * nuj * gg2_2lp2 \
-                - 0.5 * Lam2m2 / Lam * (Lam**2 - 4.0 * (2.0 * li + 3.0) * nuj) * g_ninteg(Lam, nuij, 2 * li + 2) \
-                + 8.0 * nuj**2 * gg1_2lp3 - 2.0 * Lam2m2 * nuj * g_ninteg(Lam, nuij, 2 * li + 3) \
-                - 4.0 * Lam2m2 / Lam * nuj**2 * g_ninteg(Lam, nuij, 2 * li + 4)
-        if li == 2:
-            meC_vel += 2.0 * li / m_av**2 * (gg1_2lm1 + gg2_2l) \
-                + li / m_av**2 * Lam2m2 * gij_2lp1
-        meC += -0.75 / m_av**2 * meC_vel
-
-    else:
-        meC = 0.0
-        
-    ## Spin-orbit force
-    if li == lj and li == 2:
-        meSO = 1.5 * (3.0 + 4.0 * fong) / m_av**2 \
-             * (gg1_2lm1 + gg2_2l - 0.5 * Lam2m2 * gij_2lp1) # 1.5 = l(l+1)/4
-    else:
-        meSO = 0.0
-    
-    ## Tensor force
-    lij = li + lj
-    if lij == 0:
-        cg6j = 0.0
-    elif lij == 2:
-        cg6j = 2.0 * np.sqrt(2.0)
-    elif lij == 4:
-        cg6j = -2.0
-              
-    g3 = lambda m: 3.0 / m_av**2 * g_ninteg(m, nuij, lij - 1) \
-                 + 3.0 * m / m_av**2 * g_ninteg(m, nuij, lij) \
-                 + (m / m_av)**2 * g_ninteg(m, nuij, lij + 1)
-             
-    meT = g3(mass) - g3(Lam) \
-        -0.5 * (Lam**2 - mass**2) / m_av**2 \
-        * (g_ninteg(Lam, nuij, lij + 1) + Lam * g_ninteg(Lam, nuij, lij + 2))
-    meT *= -1.0 / 12.0 * cg6j * (1.0 + 2.0 * fong + fong**2)
-    
-    return meC, meSO, meT
+        n = 2 * li + 1
+        mass_term = yukawa.mass_squared_yukawa(n, meson_bundle.get("include_contact", True))
+        coeff = 2.0 / 3.0 + 5.0 * kappa / 6.0 + kappa**2 / 6.0
+        central = (yukawa.moment(n) + coeff / m_av**2 * mass_term
+                   - 3.0 / (4 * m_av**2) * yukawa.velocity(li, nuj))
+        spin_orbit = (3 + 4 * kappa) * yukawa.spin_orbit(li)
+    tensor = -(1 + kappa)**2 * yukawa.tensor(li, lj)
+    return central, spin_orbit, tensor
 
 
 #------------------------
@@ -307,12 +290,16 @@ def me_pssv(meson, li, lj, nui, nuj, meson_bundle):
     nuij = nui + nuj
         
     if meson in ("p", "e"): # Pseudoscalar meson
-        wC, wT = me_ps(mass, Lam, li, lj, nuij)
+        wC, wT = me_ps(mass, Lam, li, lj, nuij,
+                       include_contact=meson_bundle.get("include_contact", True),
+                       split_cutoff=meson_bundle.get("split_cutoff", False))
         wSO = 0.0
 
     elif meson in ("s", "d"): # Scalar meson
         if li == lj:
-            wC, wSO = me_s(mass, Lam, li, nuij, nuj)
+            wC, wSO = me_s(mass, Lam, li, nuij, nuj,
+                           include_contact=meson_bundle.get("include_contact", True),
+                           split_cutoff=meson_bundle.get("split_cutoff", False))
         else:
             wC = 0.0; wSO = 0.0
         wT  = 0.0
@@ -338,61 +325,38 @@ def me_obep(idxmx, nbmx, bmn, rho, meson_bundle):
         Nfac: list of normalization factors
         Nij: list of norm matrix elements
         Hij: list of Hamiltonian matrix elements
-        V00, V22, V02: list of matrix elements for visualization
+        V00, V22, V02: potential blocks (V02 has S rows and D columns)
     """
 
     meson_list = meson_bundle["meson_list"]
     print("Mesons included:", meson_list)
-
-    ## Arrays
-    Hij = np.zeros((idxmx, idxmx)) # Hamiltonian-matrix elements
-    V00 = np.zeros((nbmx, nbmx))   # For visualization
-    V02 = np.zeros((nbmx, nbmx))   # For visualization
-    V22 = np.zeros((nbmx, nbmx))   # For visualization
-
-    ## Common GEM calculations
     nu, Nfac, Nij, Tij = gem_nt.get_nt(idxmx, nbmx, bmn, rho)
+    potential = np.zeros_like(Tij)
 
-    ## Calculation of matrix elements
     for idx in range(idxmx):
-        li = int(idx / nbmx) * 2
-        i = int(idx - nbmx * li / 2)
-        nui = nu[idx]
-
+        li = 2 * (idx // nbmx)
         for jdx in range(idx + 1):
-            lj = int(jdx / nbmx) * 2
-            j = int(jdx - nbmx * lj / 2)
-            nuj = nu[jdx]
-            
-            Vij_C = 0.0; Vij_SO = 0.0; Vij_T = 0.0
+            lj = 2 * (jdx // nbmx)
+            vij = 0.0
             for meson in meson_list:
-                fac, wC, wSO, wT = me_pssv(meson, li, lj, nui, nuj, meson_bundle)
-                Vij_C  += fac * wC
-                Vij_SO += fac * wSO
-                Vij_T  += fac * wT
+                fac, central, spin_orbit, tensor = me_pssv(
+                    meson, li, lj, nu[idx], nu[jdx], meson_bundle)
+                vij += fac * (central + spin_orbit + tensor)
+            potential[idx, jdx] = hc * Nfac[idx] * Nfac[jdx] * vij
+            potential[jdx, idx] = potential[idx, jdx]
 
-            if li == lj and li == 0:
-                Vij = hc * Nfac[idx] * Nfac[jdx] * Vij_C
-                V00[i, j] = Vij
-            elif li == lj and li == 2:
-                Vij = hc * Nfac[idx] * Nfac[jdx] * (Vij_C + Vij_SO + Vij_T)
-                V22[i, j] = Vij
-            else:
-                Vij = hc * Nfac[idx] * Nfac[jdx] * Vij_T
-                V02[i, j] = Vij
-
-            Hij[idx, jdx] = Tij[idx, jdx] + Vij
-            Hij[jdx, idx] = Hij[idx, jdx]
-            V00[j, i] = V00[i, j]
-            V22[j, i] = V22[i, j]
-            V02[j, i] = V02[i, j]        
-
+    Hij = Tij + potential
+    V00 = potential[:nbmx, :nbmx]
+    V22 = potential[nbmx:, nbmx:]
+    V02 = potential[:nbmx, nbmx:]
     return nu, Nfac, Nij, Hij, V00, V22, V02
 
 
 #+-*/+-*/+-*/+-*/+-*/+-*/+-*/+-*/+-*/
 #+-*/+-*/ Obsolete functions +-*/+-*/  
 #+-*/+-*/+-*/+-*/+-*/+-*/+-*/+-*/+-*/
+# Historical examples for Appendix E: the analytic sums below suffer from
+# cancellation at large m/sqrt(nu). The Hamiltonian uses g_ninteg instead.
 #--------------------------
 # Kahan summation algorithm
 #--------------------------

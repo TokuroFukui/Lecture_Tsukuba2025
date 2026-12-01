@@ -85,14 +85,11 @@ def me_g3rs(idxmx, nbmx, bmn, rho):
         Nfac: Gaussian normalization factor
         Nij: Norm matrix of size idxmx x idxmx
         Hij: Hamiltonian matrix of size idxmx x idxmx
-        V00, V22, V02: Interaction matrices of size nbmx x nbmx for visualization
+        V00, V22, V02: S-S, D-D, and S-D interaction blocks (row, column)
     """
 
     ## Arrays
-    Hij = np.zeros((idxmx, idxmx)) # Hamiltonian-matrix elements
-    V00 = np.zeros((nbmx, nbmx))   # For visualization
-    V02 = np.zeros((nbmx, nbmx))   # For visualization
-    V22 = np.zeros((nbmx, nbmx))   # For visualization
+    potential = np.zeros((idxmx, idxmx))
             
     ## Common GEM calculations
     nu, Nfac, Nij, Tij = gem_nt.get_nt(idxmx, nbmx, bmn, rho)
@@ -100,11 +97,9 @@ def me_g3rs(idxmx, nbmx, bmn, rho):
     ## Calculation of matrix elements
     for idx in range(idxmx):
         li = int(idx / nbmx) * 2
-        i = int(idx - nbmx * li / 2)
 
         for jdx in range(idx + 1):
             lj = int(jdx / nbmx) * 2
-            j = int(jdx - nbmx * lj / 2)
 
             wc1 = 0.0
             wc2 = 0.0
@@ -125,18 +120,15 @@ def me_g3rs(idxmx, nbmx, bmn, rho):
 
             if li == lj and li == 0:
                 Vij = Nfac[idx] * Nfac[jdx] * wc1
-                V00[i, j] = Vij
             elif li == lj and li == 2:
                 Vij = Nfac[idx] * Nfac[jdx] * (wc2 - 2.0 * wt2)
-                V22[i, j] = Vij
             else:
                 Vij = 2.0 * np.sqrt(2.0) * Nfac[idx] * Nfac[jdx] * wt1
-                V02[i, j] = Vij
 
-            Hij[idx, jdx] = Tij[idx, jdx] + Vij
-            Hij[jdx, idx] = Hij[idx, jdx]
-            V00[j, i] = V00[i, j]
-            V22[j, i] = V22[i, j]
-            V02[j, i] = V02[i, j]
+            potential[idx, jdx] = potential[jdx, idx] = Vij
 
+    Hij = Tij + potential
+    V00 = potential[:nbmx, :nbmx]
+    V22 = potential[nbmx:, nbmx:]
+    V02 = potential[:nbmx, nbmx:]
     return nu, Nfac, Nij, Hij, V00, V22, V02
